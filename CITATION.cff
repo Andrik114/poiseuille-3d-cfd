@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "Si utilizas este código, por favor cítalo como se indica a continuación."
+title: "Solucionador Numérico 3D de Navier-Stokes para Flujo de Poiseuille en Ducto Rectangular"
+authors:
+  - family-names: "Larios Arzaluz"
+    given-names: "Andrik Ivan"
+date-released: 2026-11-29
+version: 1.0.0
+url: "https://github.com/Andrik114/poiseuille-3d-cfd"
