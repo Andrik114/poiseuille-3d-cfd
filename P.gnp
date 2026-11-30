@@ -1,0 +1,151 @@
+reset
+set encoding utf8
+
+# ==========================================
+# 1. Campo vectorial en el plano medio x-y (z = Lz/2)
+# ==========================================
+
+set terminal postscript eps enhanced color font "Helvetica,14"
+set output 'Poiseuille_3D_Field.eps'
+
+set xlabel "x"
+set ylabel "y"
+
+set key off
+set xrange [0.0:6.0]
+set yrange [0.0:1.0]
+
+plot 'corte_xy.dat' \
+     every 4:1 using 1:2:(0.15*$3):(0.15*$4) \
+     with vectors head filled lc rgb "blue" lw 1 notitle
+
+set output
+
+# ==========================================
+# 2. Superficie 3D del perfil u(y,z) en corte transversal y-z
+# ==========================================
+
+reset
+set encoding utf8
+
+set terminal postscript eps enhanced color font "Helvetica,14"
+set output 'Poiseuille_3D_Surface.eps'
+
+set xlabel "y"
+set ylabel "z"
+set zlabel "u(y,z)" rotate by 90
+
+set pm3d depthorder
+set palette rgbformulae 33,13,10
+set hidden3d
+set grid
+set ticslevel 0
+set view 60, 35
+
+set xrange [0.0:1.0]
+set yrange [0.0:1.0]
+
+splot 'corte_yz.dat' using 1:2:3 \
+      with pm3d title "u(y,z)"
+
+set output
+
+# ==========================================
+# 3. Perfil numerico vs solucion analitica en z = Lz/2
+# ==========================================
+
+reset
+set encoding utf8
+
+# Parametros geometricos del ducto [0, H] x [0, W]
+H = 1.0
+W = 1.0
+U_prom = 1.0
+
+# Coordenadas centradas respecto al eje del ducto: y_c in [-H/2, H/2], z_c in [-W/2, W/2]
+yc(y) = y - 0.5*H
+zc(z) = z - 0.5*W
+
+# Serie de Fourier exacta para Poiseuille en ducto rectangular (primeros 5 modos impares)
+term(n, y, z) = ((-1.0)**((n-1)/2) / (n**3)) * \
+                (1.0 - cosh(n*pi*zc(z)/H) / cosh(n*pi*W/(2.0*H))) * \
+                cos(n*pi*yc(y)/H)
+
+serie_u(y, z) = term(1,y,z) + term(3,y,z) + term(5,y,z) + term(7,y,z)
+
+# Factor de normalizacion del caudal para que la velocidad media sea U_prom = 1.0
+norm_Q = 1.0 - (192.0*H / (pi**5 * W)) * ( \
+         tanh(pi*W/(2.0*H))/1.0**5 + \
+         tanh(3.0*pi*W/(2.0*H))/3.0**5 + \
+         tanh(5.0*pi*W/(2.0*H))/5.0**5 + \
+         tanh(7.0*pi*W/(2.0*H))/7.0**5 )
+
+u_analitica(y) = (48.0 * U_prom / (pi**3 * norm_Q)) * serie_u(y, 0.5*W)
+
+set terminal postscript eps enhanced color font "Helvetica,14"
+set output 'Velocity_Profile_3D_y.eps'
+
+set xlabel "y"
+set ylabel "u(y)"
+
+set key top right
+set grid
+
+set xrange [0.0:1.0]
+set yrange [0.0:2.3]
+
+plot 'perfil_parabola_y.dat' using 1:2 \
+     with points pt 7 ps 0.9 lc rgb "blue" title "Numérico (y)", \
+     u_analitica(x) with lines lw 2 lc rgb "red" title "Analítico"
+
+set output
+
+# ==========================================
+# 4. Perfil numerico vs solucion analitica en y = H/2
+# ==========================================
+
+u_analitica_z(y) = (48.0 * U_prom / (pi**3 * norm_Q)) * serie_u(y, 0.5*W)
+
+set terminal postscript eps enhanced color font "Helvetica,14"
+set output 'Velocity_Profile_3D_z.eps'
+
+set xlabel "z"
+set ylabel "u(z)"
+
+set key top right
+set grid
+
+set xrange [0.0:1.0]
+set yrange [0.0:2.3]
+
+plot 'perfil_parabola_z.dat' using 1:2 \
+     with points pt 7 ps 0.9 lc rgb "blue" title "Numérico (z)", \
+     u_analitica_z(x) with lines lw 2 lc rgb "red" title "Analítico"
+
+set output
+
+# ==========================================
+# 5. Comparación Perfil y,z
+# ==========================================
+
+u_analitica_z(y) = (48.0 * U_prom / (pi**3 * norm_Q)) * serie_u(y, 0.5*W)
+
+set terminal postscript eps enhanced color font "Helvetica,14"
+set output 'Velocity_Profile_3D_zy.eps'
+
+set xlabel "Coordenada transversal, y, z"
+set ylabel "Velocidad axial, u(y, z)"
+
+set key top right
+set grid
+
+set xrange [0.0:1.0]
+set yrange [0.0:2.3]
+
+plot 'perfil_parabola_z.dat' using 1:2 \
+     with points pt 7 ps 0.9 lc rgb "blue" title "Numérico (z)", \
+     'perfil_parabola_y.dat' using 1:2 \
+     with points pt 4 ps 1.4 lw 1.5 lc rgb "#E69F00" title "Numérico (y)", \
+     u_analitica_z(x) with lines lw 2 lc rgb "red" title "Analítico"
+
+set output
